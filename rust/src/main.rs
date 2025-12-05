@@ -1,1 +1,0 @@
-// Flutter Rust Bridge wird hier generiert

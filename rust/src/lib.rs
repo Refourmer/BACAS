@@ -7,6 +7,10 @@ use rusqlite::{Connection, Result};
 mod encryption;
 pub use encryption::EncryptionKey;
 
+// Secure Storage Modul
+mod secure_storage;
+pub use secure_storage::{SecureKeyStorage, SecureStorageError};
+
 // Flutter Rust Bridge wird hier generiert
 // Diese Datei wird später durch flutter_rust_bridge_codegen erweitert
 
@@ -37,6 +41,36 @@ pub fn init_encrypted_db(db_path: &str, password: &str) -> Result<Connection> {
     )?;
     
     Ok(conn)
+}
+
+/// Lädt oder erstellt einen Verschlüsselungsschlüssel aus Secure Storage
+/// 
+/// # Arguments
+/// * `key_name` - Name des Schlüssels in Secure Storage
+/// 
+/// # Returns
+/// * `Result<EncryptionKey>` - Verschlüsselungsschlüssel
+pub fn get_or_create_encryption_key(key_name: &str) -> Result<EncryptionKey, SecureStorageError> {
+    let storage = SecureKeyStorage::new("bacas");
+    
+    // Versuche Schlüssel aus Secure Storage zu laden
+    match storage.load_key(key_name) {
+        Ok(key_bytes) => {
+            EncryptionKey::from_bytes(&key_bytes)
+                .map_err(|e| SecureStorageError::PlatformError(e))
+        }
+        Err(SecureStorageError::NotFound) => {
+            // Erstelle neuen Schlüssel
+            let new_key = EncryptionKey::new();
+            let key_bytes = new_key.as_bytes();
+            
+            // Speichere in Secure Storage
+            storage.store_key(key_name, key_bytes)?;
+            
+            Ok(new_key)
+        }
+        Err(e) => Err(e),
+    }
 }
 
 #[cfg(test)]

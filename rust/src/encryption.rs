@@ -17,12 +17,26 @@ pub struct EncryptionKey {
 impl EncryptionKey {
     /// Erstellt einen neuen Verschlüsselungsschlüssel
     pub fn new() -> Self {
-        // In Produktion: Schlüssel aus Secure Storage laden
-        // Für jetzt: Generiere einen Test-Schlüssel
+        // Generiere einen neuen Schlüssel
         let key = Aes256Gcm::generate_key(&mut OsRng);
         Self {
             key: key.as_slice().to_vec(),
         }
+    }
+
+    /// Erstellt einen Verschlüsselungsschlüssel aus einem Byte-Array
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, String> {
+        if bytes.len() != 32 {
+            return Err(format!("Schlüssel muss 32 Bytes lang sein, erhalten: {}", bytes.len()));
+        }
+        Ok(Self {
+            key: bytes.to_vec(),
+        })
+    }
+
+    /// Gibt den Schlüssel als Byte-Array zurück (für Secure Storage)
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.key
     }
 
     /// Verschlüsselt Daten mit AES-GCM
